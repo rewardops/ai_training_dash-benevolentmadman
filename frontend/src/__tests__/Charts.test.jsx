@@ -63,7 +63,7 @@ describe('BarChart Component', () => {
     render(<BarChart data={mockData} title="Top Merchants by Revenue" />);
 
     expect(screen.getByTestId('bar-chart')).toBeInTheDocument();
-    expect(screen.getByText('Bar Chart')).toBeInTheDocument();
+    expect(screen.getByText('Top Merchants by Revenue')).toBeInTheDocument();
   });
 
   test('handles empty data gracefully', () => {
@@ -114,7 +114,7 @@ describe('LineChart Component', () => {
     render(<LineChart data={mockTimeSeriesData} title="Revenue Trend" />);
 
     expect(screen.getByTestId('line-chart')).toBeInTheDocument();
-    expect(screen.getByText('Line Chart')).toBeInTheDocument();
+    expect(screen.getByText('Revenue Trend')).toBeInTheDocument();
   });
 
   test('handles multiple datasets', () => {
@@ -164,7 +164,7 @@ describe('PieChart Component', () => {
     render(<PieChart data={mockPieData} title="Product Category Distribution" />);
 
     expect(screen.getByTestId('pie-chart')).toBeInTheDocument();
-    expect(screen.getByText('Pie Chart')).toBeInTheDocument();
+    expect(screen.getByText('Product Category Distribution')).toBeInTheDocument();
   });
 
   test('displays legend', () => {

@@ -1,0 +1,270 @@
+/* Dashboard Styles */
+.dashboard {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+}
+
+.dashboard h1 {
+  color: #333;
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+/* Query Section */
+.query-section {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  align-items: center;
+}
+
+.query-section input {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 16px;
+}
+
+.query-section input:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+.query-section button {
+  padding: 12px 24px;
+  background-color: #007bff;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.query-section button:hover {
+  background-color: #0056b3;
+}
+
+.query-section button:disabled {
+  background-color: #6c757d;
+  cursor: not-allowed;
+}
+
+/* Connection Status */
+.connection-status {
+  text-align: center;
+  margin-bottom: 20px;
+  padding: 8px;
+  border-radius: 4px;
+  font-weight: bold;
+}
+
+.connection-status {
+  background-color: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+/* Results Section */
+.results-section {
+  margin-top: 30px;
+}
+
+.results-section h3 {
+  color: #333;
+  margin-bottom: 20px;
+  border-bottom: 2px solid #007bff;
+  padding-bottom: 10px;
+}
+
+.results-section h4 {
+  color: #555;
+  margin-top: 25px;
+  margin-bottom: 15px;
+}
+
+/* Chart Section */
+.chart-section {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  margin-bottom: 20px;
+}
+
+/* Table Section */
+.data-table-section {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  margin-bottom: 20px;
+}
+
+.table-container {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.table-container table {
+  font-size: 14px;
+}
+
+.table-container th {
+  background-color: #f8f9fa;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+}
+
+.table-container tr:nth-child(even) {
+  background-color: #f8f9fa;
+}
+
+.table-container tr:hover {
+  background-color: #e9ecef;
+}
+
+/* SQL Section */
+.sql-section {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  margin-bottom: 20px;
+}
+
+.sql-section pre {
+  max-height: 300px;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+/* Reasoning Section */
+.reasoning-section {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.reasoning-section ul {
+  list-style-type: none;
+  padding-left: 0;
+}
+
+.reasoning-section li {
+  padding: 8px 12px;
+  border-left: 3px solid #007bff;
+  background-color: #f8f9fa;
+  border-radius: 0 4px 4px 0;
+}
+
+/* Error Styles */
+.error {
+  background-color: #f8d7da;
+  color: #721c24;
+  padding: 12px;
+  border: 1px solid #f5c6cb;
+  border-radius: 4px;
+  margin: 10px 0;
+}
+
+/* Merchant Performance Section */
+.merchant-performance {
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  margin-top: 30px;
+}
+
+.merchant-performance h2 {
+  color: #333;
+  margin-bottom: 15px;
+  border-bottom: 2px solid #28a745;
+  padding-bottom: 10px;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .query-section {
+    flex-direction: column;
+  }
+
+  .query-section input {
+    margin-bottom: 10px;
+  }
+
+  .chart-section {
+    padding: 15px;
+  }
+
+  .table-container {
+    font-size: 12px;
+  }
+}
+
+/* Visualization Chart Styles */
+.visualization-chart {
+  width: 100%;
+  position: relative;
+}
+
+/* Loading Indicator */
+.loading {
+  text-align: center;
+  padding: 40px;
+  color: #666;
+  font-style: italic;
+}
+
+/* Debug Section */
+.debug-section {
+  background: #fff3cd;
+  border: 1px solid #ffeaa7;
+  padding: 20px;
+  border-radius: 8px;
+  margin: 20px 0;
+}
+
+.debug-section h3 {
+  color: #856404;
+  margin-bottom: 15px;
+}
+
+.debug-section pre {
+  background: #ffffff;
+  border: 1px solid #ddd;
+  padding: 10px;
+  border-radius: 4px;
+  max-height: 400px;
+  overflow: auto;
+}
+
+/* No Data Section */
+.no-data {
+  text-align: center;
+  padding: 40px;
+  color: #666;
+  font-style: italic;
+  background: #f8f9fa;
+  border-radius: 8px;
+  margin: 20px 0;
+}
+
+/* Success Indicators */
+.success-indicator {
+  background-color: #d4edda;
+  color: #155724;
+  padding: 10px;
+  border: 1px solid #c3e6cb;
+  border-radius: 4px;
+  margin: 10px 0;
+}

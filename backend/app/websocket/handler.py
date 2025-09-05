@@ -38,14 +38,18 @@ class WebSocketHandler:
             try:
                 response = await self.react_agent.process_query(query_text)
 
-                # Send success response
+                # Send success response with proper structure
                 await websocket.send_json({
                     "type": "SUCCESS",
                     "data": {
+                        "query": query_text,
                         "request_id": query_data.get("request_id"),
-                        "results": response,
-                        "merchants": response.get("merchants", []),
-                        "visualization": response.get("visualization", {})
+                        "results": response.get("results", []),
+                        "sql_query": response.get("sql_query", ""),
+                        "reasoning": response.get("reasoning", []),
+                        "status": response.get("status", "success"),
+                        "visualization": response.get("visualization", {}),
+                        "merchants": response.get("results", [])  # For backward compatibility
                     }
                 })
             except Exception as e:
@@ -77,7 +81,7 @@ class WebSocketHandler:
             await websocket.send_json({
                 "type": "ERROR",
                 "data": {
-                    "error": f"Unknown message type: {message_type}"
+                    "error": "Unknown message type: {}".format(message_type)
                 }
             })
 

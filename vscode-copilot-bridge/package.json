@@ -1,0 +1,35 @@
+{
+  "name": "copilot-bridge",
+  "displayName": "Copilot Bridge",
+  "description": "Bridge between Python backend and GitHub Copilot",
+  "version": "0.0.1",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "copilot-bridge.query",
+        "title": "Query Copilot"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "echo 'No compilation needed'",
+    "watch": "echo 'No watch needed'"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.74.0"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

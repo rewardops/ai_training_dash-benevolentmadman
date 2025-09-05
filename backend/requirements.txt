@@ -1,0 +1,33 @@
+# Backend Production Dependencies
+
+# FastAPI and core web framework
+fastapi[all]==0.104.1
+uvicorn[standard]==0.24.0
+python-dotenv==1.0.0
+pydantic==2.5.0
+
+# WebSocket support
+websockets==12.0
+
+# LangGraph and AI dependencies (compatible versions)
+langgraph==0.2.16
+langchain==0.2.16
+langchain-openai==0.1.23
+langchain-community==0.2.16
+langchain-core==0.2.38
+
+# Database and MCP
+asyncpg==0.29.0
+psycopg2-binary==2.9.9
+
+# HTTP client for API communication
+httpx==0.25.2
+aiohttp==3.9.1
+
+# Utility libraries
+pydantic-settings==2.1.0
+structlog==23.2.0
+tenacity==8.2.3
+
+# Development utilities
+python-json-logger==2.0.7
