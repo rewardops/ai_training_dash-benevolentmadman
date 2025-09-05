@@ -27,7 +27,38 @@ ChartJS.register(
 );
 
 const VisualizationChart = ({ data, visualization }) => {
-  if (!data || !data.results || !visualization || !Array.isArray(data.results) || data.results.length === 0) {
+  if (!data || !visualization) {
+    return null;
+  }
+
+  // Handle metric visualization type (for count queries)
+  if (visualization.type === 'metric') {
+    const config = visualization.config;
+    return (
+      <div className="metric-card" style={{
+        padding: '20px',
+        backgroundColor: '#f8f9fa',
+        borderRadius: '8px',
+        textAlign: 'center',
+        marginBottom: '20px',
+        border: '1px solid #e9ecef'
+      }}>
+        <h3 style={{ margin: '0 0 10px 0', color: '#495057' }}>{config.title}</h3>
+        <div style={{
+          fontSize: '2.5rem',
+          fontWeight: 'bold',
+          color: '#007bff',
+          margin: '10px 0'
+        }}>
+          {typeof config.value === 'number' ? config.value.toLocaleString() : config.value}
+        </div>
+        <p style={{ margin: '10px 0 0 0', color: '#6c757d' }}>{config.label}</p>
+      </div>
+    );
+  }
+
+  // For other chart types, ensure we have results
+  if (!data.results || !Array.isArray(data.results) || data.results.length === 0) {
     return null;
   }
 
@@ -138,6 +169,14 @@ const VisualizationChart = ({ data, visualization }) => {
           size: 16,
           weight: 'bold'
         }
+      },
+      subtitle: {
+        display: !!visualization.config.subtitle,
+        text: visualization.config.subtitle || '',
+        font: {
+          size: 12
+        },
+        color: '#666'
       },
       legend: {
         display: true,

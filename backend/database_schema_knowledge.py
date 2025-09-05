@@ -13,7 +13,7 @@ DATABASE_SCHEMA = {
             "id": "bigint PRIMARY KEY - Unique order identifier",
             "external_id": "varchar(15) UNIQUE NOT NULL - External order reference",
             "fulfillment_status": "varchar(255) - Order fulfillment state",
-            "payment_status": "varchar(255) - Payment processing state",
+            "payment_status": "varchar(255) - IMPORTANT: Payment processing state (values include 'PAID', 'PENDING', etc.)",
             "created_at": "timestamp with time zone - Order creation time",
             "updated_at": "timestamp with time zone - Last modification time",
             "program_id": "bigint NOT NULL - Links to programs table (determines which program order belongs to)",
@@ -94,7 +94,7 @@ DATABASE_SCHEMA = {
             "payment_status": "varchar - Item payment status",
             "created_at": "timestamp with time zone - Creation time",
             "updated_at": "timestamp with time zone - Last update",
-            "serialized_item": "jsonb DEFAULT '{}' - IMPORTANT: Contains item data structure (supplier_item_variant -> item_variant -> item)",
+            "serialized_item": "jsonb DEFAULT '{}' - CRITICAL: Contains item data structure (supplier -> item_variant -> item) with business classification",
             "name": "jsonb DEFAULT '{}' - Item name in multiple languages",
             "description": "jsonb DEFAULT '{}' - Item description"
         },
@@ -135,11 +135,11 @@ DATABASE_SCHEMA = {
     },
 
     "order_item_amounts": {
-        "description": "Financial amounts associated with order items",
+        "description": "Financial amounts associated with order items - CRITICAL: Different amount types for different order categories",
         "columns": {
             "id": "bigint PRIMARY KEY - Unique amount identifier",
             "order_item_id": "bigint NOT NULL - Links to order_items table",
-            "type": "varchar NOT NULL - Amount type (item_price, tax, shipping, etc.)",
+            "type": "varchar NOT NULL - IMPORTANT: Amount type (RETAIL_VALUE for standard/points burn, MEMBER_PAID_ITEM for affiliate/points earn, tax, shipping, etc.)",
             "currency_code": "varchar(20) NOT NULL - Currency code",
             "amount_subunit": "bigint DEFAULT 0 NOT NULL - Amount in subunits (divide by 100 for dollars)",
             "exchange_rate": "numeric(11,4) DEFAULT 0.0 NOT NULL - Exchange rate",
@@ -152,7 +152,12 @@ DATABASE_SCHEMA = {
         ],
         "foreign_keys": {
             "order_item_id": "order_items(id) ON DELETE CASCADE"
-        }
+        },
+        "business_rules": [
+            "RETAIL_VALUE: Used for standard orders (points burn/spend)",
+            "MEMBER_PAID_ITEM: Used for affiliate orders (points earn)",
+            "Different amount types represent different business transaction types"
+        ]
     },
 
     "order_fulfillment_amounts": {
@@ -257,14 +262,44 @@ COMMON_QUERY_PATTERNS = {
     },
 
     "order_type_analysis": {
-        "description": "Order categorization by item type with business logic",
-        "key_tables": ["orders", "order_items", "order_item_amounts"],
+        "description": "Order categorization by item type with CORRECT business logic and amount types",
+        "key_tables": ["orders", "order_items", "order_item_amounts", "suppliers", "order_suppliers"],
         "business_rules": [
-            "affiliate and affiliate_with_variable_category -> 'Affiliate Earn'",
-            "all other item types -> 'Points Spend'"
+            "Standard Orders (Points Burn): serialized_item->'supplier'->'item_variant'->'item'->>'type' NOT IN ('affiliate', 'affiliate_with_variable_category') AND amount type = 'RETAIL_VALUE'",
+            "Affiliate Orders (Points Earn): serialized_item->'supplier'->'item_variant'->'item'->>'type' IN ('affiliate', 'affiliate_with_variable_category') AND amount type = 'MEMBER_PAID_ITEM'",
+            "Different amount types represent different business transaction flows"
         ],
         "sql_templates": [
-            "SELECT CASE WHEN oi.serialized_item->'item_variant'->'item'->>'type' IN ('affiliate', 'affiliate_with_variable_category') THEN 'Affiliate Earn' ELSE 'Points Spend' END as order_type, COUNT(*) FROM order_items oi GROUP BY order_type"
+            """
+            -- Comprehensive order type analysis with CTEs
+            WITH standard_orders AS (
+              SELECT
+                'Points Spend' as order_type,
+                COUNT(DISTINCT o.id) as order_count,
+                COUNT(DISTINCT oi.id) as item_count,
+                SUM(COALESCE(oia.amount_subunit, 0)) / 100.0 as total_value
+              FROM orders o
+              JOIN order_items oi ON o.id = oi.order_id
+              JOIN order_item_amounts oia ON oi.id = oia.order_item_id
+              WHERE o.payment_status = 'PAID'
+                AND oia.type = 'RETAIL_VALUE'
+                AND oi.serialized_item->'supplier'->'item_variant'->'item'->>'type' NOT IN ('affiliate', 'affiliate_with_variable_category')
+            ),
+            affiliate_orders AS (
+              SELECT
+                'Affiliate Earn' as order_type,
+                COUNT(DISTINCT o.id) as order_count,
+                COUNT(DISTINCT oi.id) as item_count,
+                SUM(COALESCE(oia.amount_subunit, 0)) / 100.0 as total_value
+              FROM orders o
+              JOIN order_items oi ON o.id = oi.order_id
+              JOIN order_item_amounts oia ON oi.id = oia.order_item_id
+              WHERE o.payment_status = 'PAID'
+                AND oia.type = 'MEMBER_PAID_ITEM'
+                AND oi.serialized_item->'supplier'->'item_variant'->'item'->>'type' IN ('affiliate', 'affiliate_with_variable_category')
+            )
+            SELECT * FROM standard_orders UNION ALL SELECT * FROM affiliate_orders ORDER BY total_value DESC
+            """
         ]
     },
 
@@ -297,15 +332,58 @@ COMMON_QUERY_PATTERNS = {
     },
 
     "supplier_analysis": {
-        "description": "Supplier performance via order_suppliers",
-        "key_tables": ["suppliers", "order_suppliers", "order_items", "order_item_amounts"],
+        "description": "Supplier/merchant performance analysis with CORRECT business logic",
+        "key_tables": ["suppliers", "order_suppliers", "order_items", "order_item_amounts", "orders"],
         "key_relationships": [
             "order_items belong to order_suppliers",
-            "order_suppliers belong to suppliers"
+            "order_suppliers belong to suppliers",
+            "Use RETAIL_VALUE for standard orders, MEMBER_PAID_ITEM for affiliate orders"
         ],
         "sql_templates": [
-            "SELECT s.name, COUNT(DISTINCT oi.id) as items_sold FROM suppliers s JOIN order_suppliers os ON s.id = os.supplier_id JOIN order_items oi ON os.id = oi.order_supplier_id GROUP BY s.id, s.name",
-            "SELECT s.name, SUM(oia.amount_subunit)/100.0 as revenue FROM suppliers s JOIN order_suppliers os ON s.id = os.supplier_id JOIN order_items oi ON os.id = oi.order_supplier_id JOIN order_item_amounts oia ON oi.id = oia.order_item_id WHERE oia.type = 'item_price' GROUP BY s.id, s.name"
+            """
+            -- Comprehensive supplier analysis with both order types
+            WITH standard_merchant_redemptions AS (
+              SELECT
+                s.id as supplier_id,
+                s.name as merchant_name,
+                'Standard (Points Burn)' as order_type,
+                SUM(COALESCE(oia.amount_subunit, 0)) / 100.0 as total_redemption_value,
+                COUNT(DISTINCT o.id) as total_orders,
+                COUNT(DISTINCT oi.id) as total_items
+              FROM suppliers s
+              INNER JOIN order_suppliers os ON os.supplier_id = s.id
+              INNER JOIN order_items oi ON oi.order_supplier_id = os.id
+              INNER JOIN orders o ON o.id = oi.order_id
+              INNER JOIN order_item_amounts oia ON oia.order_item_id = oi.id
+              WHERE s.is_active = true
+                AND o.payment_status = 'PAID'
+                AND oia.type = 'RETAIL_VALUE'
+                AND oi.serialized_item->'supplier'->'item_variant'->'item'->>'type' NOT IN ('affiliate', 'affiliate_with_variable_category')
+              GROUP BY s.id, s.name
+            ),
+            affiliate_merchant_redemptions AS (
+              SELECT
+                s.id as supplier_id,
+                s.name as merchant_name,
+                'Affiliate (Points Earn)' as order_type,
+                SUM(COALESCE(oia.amount_subunit, 0)) / 100.0 as total_redemption_value,
+                COUNT(DISTINCT o.id) as total_orders,
+                COUNT(DISTINCT oi.id) as total_items
+              FROM suppliers s
+              INNER JOIN order_suppliers os ON os.supplier_id = s.id
+              INNER JOIN order_items oi ON oi.order_supplier_id = os.id
+              INNER JOIN orders o ON o.id = oi.order_id
+              INNER JOIN order_item_amounts oia ON oia.order_item_id = oi.id
+              WHERE s.is_active = true
+                AND o.payment_status = 'PAID'
+                AND oia.type = 'MEMBER_PAID_ITEM'
+                AND oi.serialized_item->'supplier'->'item_variant'->'item'->>'type' IN ('affiliate', 'affiliate_with_variable_category')
+              GROUP BY s.id, s.name
+            )
+            SELECT merchant_name, order_type, total_redemption_value, total_orders, total_items
+            FROM (SELECT * FROM standard_merchant_redemptions UNION ALL SELECT * FROM affiliate_merchant_redemptions) combined
+            ORDER BY total_redemption_value DESC LIMIT 15
+            """
         ]
     },
 
@@ -342,8 +420,12 @@ QUERY_GUIDELINES = {
     "monetary_amounts": "All monetary amounts are stored in subunits (e.g., cents). Divide by 100 for dollar amounts.",
     "program_categorization": "Use orders.program_id to categorize orders by program - this is CRITICAL",
     "supplier_hierarchy": "order_items belong to order_suppliers, order_suppliers belong to suppliers",
-    "item_data": "order_items.serialized_item contains JSON with item hierarchy and type information",
+    "item_data": "order_items.serialized_item contains JSON with item hierarchy: supplier -> item_variant -> item",
     "item_types": "items.type is important for categorization (gift_card, physical_product, digital, etc.)",
+    "payment_status_values": "Use 'PAID' (uppercase) for payment status filtering, not 'paid'",
+    "amount_types_business_logic": "CRITICAL: Use 'RETAIL_VALUE' for standard/points spend orders, 'MEMBER_PAID_ITEM' for affiliate/points earn orders",
+    "json_path_structure": "CRITICAL: Use serialized_item->'supplier'->'item_variant'->'item'->>'type' (not just item_variant->item)",
+    "order_type_classification": "affiliate/affiliate_with_variable_category = Affiliate Earn (use MEMBER_PAID_ITEM), others = Points Spend (use RETAIL_VALUE)",
     "timestamps": "Use appropriate timezone handling for timestamp comparisons",
     "json_columns": "Use JSON operators (->, ->>, @>, etc.) for JSONB columns like serialized_item",
     "currency_handling": "Always consider currency_code when working with monetary amounts",
@@ -352,7 +434,7 @@ QUERY_GUIDELINES = {
     "pagination": "Consider LIMIT and OFFSET for large result sets",
     "performance": "Use indexed columns in WHERE clauses when possible",
     "correct_joins": "ALWAYS use proper JOINs: orders->programs via program_id, order_items->order_suppliers->suppliers",
-    "serialized_item_access": "Use oi.serialized_item->'item_variant'->'item'->>'field' to access nested item data"
+    "cte_usage": "For complex analysis, use CTEs to separate standard vs affiliate order logic"
 }
 
 def get_table_info(table_name):

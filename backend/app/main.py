@@ -34,7 +34,7 @@ app = FastAPI(
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  # React dev server
+    allow_origins=["http://localhost:3000", "http://localhost:3002"],  # React dev server on both ports
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -118,11 +118,35 @@ async def query_analytics(request: QueryRequest):
     try:
         logger.info("Processing analytics query: %s", request.query)
 
-        # Process query with ReAct agent
-        result = await react_agent.process_query(request.query)
+        # Process query with ReAct agent - wrap in additional try-catch
+        try:
+            result = await react_agent.process_query(request.query)
+        except Exception as agent_error:
+            logger.error("ReAct agent error: %s", str(agent_error))
+            # Return a structured error response instead of crashing
+            return {
+                "request_id": request.request_id,
+                "query": request.query,
+                "results": [],
+                "visualization": None,
+                "sql_query": None,
+                "reasoning": [f"Agent processing failed: {str(agent_error)}"],
+                "status": "error",
+                "error": str(agent_error)
+            }
 
         if result.get("status") == "error":
-            raise HTTPException(status_code=400, detail=result.get("error", "Query processing failed"))
+            logger.warning("Query returned error status: %s", result.get("error"))
+            return {
+                "request_id": request.request_id,
+                "query": request.query,
+                "results": [],
+                "visualization": None,
+                "sql_query": result.get("sql_query"),
+                "reasoning": result.get("reasoning", []),
+                "status": "error",
+                "error": result.get("error", "Query processing failed")
+            }
 
         return {
             "request_id": request.request_id,
@@ -136,7 +160,17 @@ async def query_analytics(request: QueryRequest):
 
     except Exception as e:
         logger.error("Query processing failed: %s", str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+        # Don't raise HTTPException, return structured error response
+        return {
+            "request_id": getattr(request, 'request_id', None),
+            "query": getattr(request, 'query', ''),
+            "results": [],
+            "visualization": None,
+            "sql_query": None,
+            "reasoning": [f"API error: {str(e)}"],
+            "status": "error",
+            "error": str(e)
+        }
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
