@@ -1,0 +1,15 @@
+sources:
+  local_postgres:
+    kind: postgres
+    host: 127.0.0.1
+    port: 5432
+    user: alex
+    password: " "
+    database: pangea
+
+toolsets:
+  - kind: postgres
+    source: local_postgres
+    tools:
+      - get_schema
+      - query

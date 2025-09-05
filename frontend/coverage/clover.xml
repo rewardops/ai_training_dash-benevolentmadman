@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coverage generated="1757096161891" clover="3.2.0">
+  <project timestamp="1757096161892" name="All files">
+    <metrics statements="63" coveredstatements="32" conditionals="39" coveredconditionals="15" methods="17" coveredmethods="11" elements="119" coveredelements="58" complexity="0" loc="63" ncloc="63" packages="3" files="7" classes="7"/>
+    <package name="components.Charts">
+      <metrics statements="8" coveredstatements="8" conditionals="16" coveredconditionals="9" methods="4" coveredmethods="4"/>
+      <file name="BarChart.jsx" path="/Users/alex/Documents/git_repos/ai_training_dash/frontend/src/components/Charts/BarChart.jsx">
+        <metrics statements="2" coveredstatements="2" conditionals="5" coveredconditionals="3" methods="1" coveredmethods="1"/>
+        <line num="3" count="1" type="cond" truecount="2" falsecount="1"/>
+        <line num="4" count="4" type="stmt"/>
+      </file>
+      <file name="ChartContainer.jsx" path="/Users/alex/Documents/git_repos/ai_training_dash/frontend/src/components/Charts/ChartContainer.jsx">
+        <metrics statements="2" coveredstatements="2" conditionals="1" coveredconditionals="0" methods="1" coveredmethods="1"/>
+        <line num="3" count="1" type="cond" truecount="0" falsecount="1"/>
+        <line num="4" count="4" type="stmt"/>
+      </file>
+      <file name="LineChart.jsx" path="/Users/alex/Documents/git_repos/ai_training_dash/frontend/src/components/Charts/LineChart.jsx">
+        <metrics statements="2" coveredstatements="2" conditionals="5" coveredconditionals="3" methods="1" coveredmethods="1"/>
+        <line num="3" count="1" type="cond" truecount="2" falsecount="1"/>
+        <line num="4" count="2" type="stmt"/>
+      </file>
+      <file name="PieChart.jsx" path="/Users/alex/Documents/git_repos/ai_training_dash/frontend/src/components/Charts/PieChart.jsx">
+        <metrics statements="2" coveredstatements="2" conditionals="5" coveredconditionals="3" methods="1" coveredmethods="1"/>
+        <line num="3" count="1" type="cond" truecount="2" falsecount="1"/>
+        <line num="4" count="2" type="stmt"/>
+      </file>
+    </package>
+    <package name="components.Dashboard">
+      <metrics statements="11" coveredstatements="0" conditionals="13" coveredconditionals="0" methods="3" coveredmethods="0"/>
+      <file name="Dashboard.jsx" path="/Users/alex/Documents/git_repos/ai_training_dash/frontend/src/components/Dashboard/Dashboard.jsx">
+        <metrics statements="11" coveredstatements="0" conditionals="13" coveredconditionals="0" methods="3" coveredmethods="0"/>
+        <line num="5" count="0" type="stmt"/>
+        <line num="6" count="0" type="stmt"/>
+        <line num="7" count="0" type="stmt"/>
+        <line num="8" count="0" type="stmt"/>
+        <line num="10" count="0" type="stmt"/>
+        <line num="11" count="0" type="cond" truecount="0" falsecount="2"/>
+        <line num="12" count="0" type="stmt"/>
+        <line num="14" count="0" type="cond" truecount="0" falsecount="2"/>
+        <line num="15" count="0" type="stmt"/>
+        <line num="23" count="0" type="stmt"/>
+        <line num="31" count="0" type="stmt"/>
+      </file>
+    </package>
+    <package name="contexts">
+      <metrics statements="44" coveredstatements="24" conditionals="10" coveredconditionals="6" methods="10" coveredmethods="7"/>
+      <file name="AnalyticsContext.jsx" path="/Users/alex/Documents/git_repos/ai_training_dash/frontend/src/contexts/AnalyticsContext.jsx">
+        <metrics statements="20" coveredstatements="0" conditionals="2" coveredconditionals="0" methods="3" coveredmethods="0"/>
+        <line num="3" count="0" type="stmt"/>
+        <line num="5" count="0" type="stmt"/>
+        <line num="6" count="0" type="stmt"/>
+        <line num="7" count="0" type="stmt"/>
+        <line num="8" count="0" type="stmt"/>
+        <line num="10" count="0" type="stmt"/>
+        <line num="11" count="0" type="stmt"/>
+        <line num="12" count="0" type="stmt"/>
+        <line num="14" count="0" type="stmt"/>
+        <line num="16" count="0" type="stmt"/>
+        <line num="22" count="0" type="stmt"/>
+        <line num="24" count="0" type="stmt"/>
+        <line num="26" count="0" type="stmt"/>
+        <line num="30" count="0" type="stmt"/>
+        <line num="37" count="0" type="stmt"/>
+        <line num="44" count="0" type="stmt"/>
+        <line num="45" count="0" type="stmt"/>
+        <line num="46" count="0" type="cond" truecount="0" falsecount="2"/>
+        <line num="47" count="0" type="stmt"/>
+        <line num="49" count="0" type="stmt"/>
+      </file>
+      <file name="WebSocketContext.jsx" path="/Users/alex/Documents/git_repos/ai_training_dash/frontend/src/contexts/WebSocketContext.jsx">
+        <metrics statements="24" coveredstatements="24" conditionals="8" coveredconditionals="6" methods="7" coveredmethods="7"/>
+        <line num="3" count="1" type="stmt"/>
+        <line num="5" count="1" type="stmt"/>
+        <line num="6" count="20" type="stmt"/>
+        <line num="7" count="20" type="stmt"/>
+        <line num="8" count="20" type="stmt"/>
+        <line num="10" count="20" type="stmt"/>
+        <line num="12" count="10" type="stmt"/>
+        <line num="13" count="1" type="stmt"/>
+        <line num="14" count="10" type="stmt"/>
+        <line num="18" count="10" type="stmt"/>
+        <line num="19" count="10" type="stmt"/>
+        <line num="21" count="10" type="stmt"/>
+        <line num="22" count="10" type="cond" truecount="1" falsecount="1"/>
+        <line num="23" count="10" type="stmt"/>
+        <line num="28" count="20" type="stmt"/>
+        <line num="29" count="1" type="cond" truecount="3" falsecount="1"/>
+        <line num="30" count="1" type="stmt"/>
+        <line num="34" count="20" type="stmt"/>
+        <line num="41" count="20" type="stmt"/>
+        <line num="48" count="1" type="stmt"/>
+        <line num="49" count="25" type="stmt"/>
+        <line num="50" count="24" type="cond" truecount="2" falsecount="0"/>
+        <line num="51" count="4" type="stmt"/>
+        <line num="53" count="20" type="stmt"/>
+      </file>
+    </package>
+  </project>
+</coverage>

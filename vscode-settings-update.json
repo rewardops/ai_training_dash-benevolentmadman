@@ -1,0 +1,34 @@
+{
+    "workbench.colorTheme": "Default Dark Modern",
+    "github.copilot.chat.welcomeMessage": "always",
+    "editor.tabSize": 2,
+    "editor.renderWhitespace": "trailing",
+    "files.trimTrailingWhitespace": true,
+    "editor.codeActionsOnSave": {
+
+    },
+    "explorer.openEditors.sortOrder": "alphabetical",
+    "github.copilot.editor.enableAutoCompletions": true,
+    "workbench.editor.enablePreview": false,
+    "redhat.telemetry.enabled": true,
+    "editor.unicodeHighlight.invisibleCharacters": false,
+    "editor.unicodeHighlight.ambiguousCharacters": false,
+    "github.copilot.nextEditSuggestions.enabled": true,
+    "docker.extension.enableComposeLanguageServer": false,
+    "github.copilot.chat.experimental.agent": true,
+    "github.copilot.chat.experimental.mcp": true,
+    "mcp.mcpServers": {
+        "database-toolbox-local": {
+            "command": "/Users/alex/.nvm/versions/node/v16.19.1/bin/mcp-server-postgres",
+            "args": [
+                "postgresql://alex@127.0.0.1:5432/pangea"
+            ]
+        },
+        "database-toolbox-remote": {
+            "command": "/Users/alex/.nvm/versions/node/v16.19.1/bin/mcp-server-postgres",
+            "args": [
+                "postgresql://ro-pangea:4z9TyxvyEJEv@postgresql-qa-clientaws-ac-writer.rewardops.io:5432/ro-pangea-ac-qa"
+            ]
+        }
+    }
+}

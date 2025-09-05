@@ -1,0 +1,21 @@
+{
+	"servers": {
+		"tenxfeedbackanalytics": {
+			"url": "https://mcppulse.10academy.org/proxy",
+			"type": "http"
+		},
+		"postgres_toolbox": {
+			"type": "stdio",
+			"command": "toolbox",
+			"args": ["--prebuilt", "postgres", "--stdio"],
+			"env": {
+				"POSTGRES_HOST": "localhost",
+				"POSTGRES_PORT": "5432",
+				"POSTGRES_DATABASE": "pangea",
+				"POSTGRES_USER": "alex",
+				"POSTGRES_PASSWORD": "dinglebraff"
+			},
+		}
+	},
+	"inputs": []
+}

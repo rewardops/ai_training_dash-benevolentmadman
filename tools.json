@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "database-toolbox-local": {
+      "command": "toolbox",
+      "args": [
+        "--stdio",
+        "--prebuilt", "postgres"
+      ],
+      "env": {
+        "POSTGRES_CONNECTION_STRING": "postgresql://alex@127.0.0.1:5432/pangea"
+      }
+    },
+    "database-toolbox-remote": {
+      "command": "toolbox",
+      "args": [
+        "--stdio",
+        "--prebuilt", "postgres"
+      ],
+      "env": {
+        "POSTGRES_CONNECTION_STRING": "postgresql://ro-pangea:4z9TyxvyEJEv@postgresql-qa-clientaws-ac-writer.rewardops.io:5432/ro-pangea-ac-qa"
+      }
+    }
+  }
+}
