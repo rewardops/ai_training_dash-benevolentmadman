@@ -224,9 +224,13 @@ class ReActAgent:
         if any(phrase in query_lower for phrase in ['affiliate', 'points spend', 'affiliate earn']) and any(phrase in query_lower for phrase in ['distribution', 'breakdown', 'split', 'vs', 'versus']):
             return "order_type_analysis"
 
-        # Priority 3: Existing business logic with enhanced categorization
-        if any(word in query_lower for word in ['merchant', 'store', 'seller', 'supplier', 'vendor']):
+        # Priority 3: Distinguish between supplier and merchant analysis
+        if any(word in query_lower for word in ['supplier', 'vendor']) and any(word in query_lower for word in ['analysis', 'breakdown', 'performance', 'report']):
+            return "supplier_analysis"
+        elif any(word in query_lower for word in ['merchant', 'store', 'seller']):
             return "merchant_performance"
+        elif any(word in query_lower for word in ['supplier', 'vendor']):
+            return "supplier_analysis"  # Default suppliers to supplier_analysis
         elif any(word in query_lower for word in ['program', 'reward', 'loyalty']):
             return "program_performance"
         elif any(word in query_lower for word in ['fulfillment', 'shipping', 'delivery', 'carrier']):
@@ -365,43 +369,109 @@ class ReActAgent:
             """,
 
             "merchant_performance": """
-            SELECT
+            -- Comprehensive analysis: Top merchants for both order types
+            -- Standard Orders (Points Burn) - using RETAIL_VALUE
+            WITH standard_merchant_redemptions AS (
+              SELECT
+                s.id as supplier_id,
                 s.name as merchant_name,
-                COUNT(DISTINCT o.id) as order_count,
-                COUNT(DISTINCT oi.id) as item_count,
-                SUM(oia.amount_subunit) / 100.0 as total_revenue_dollars,
-                AVG(oia.amount_subunit) / 100.0 as avg_item_value
-            FROM suppliers s
-            JOIN order_suppliers os ON s.id = os.supplier_id
-            JOIN order_items oi ON os.id = oi.order_supplier_id
-            JOIN orders o ON oi.order_id = o.id
-            JOIN order_item_amounts oia ON oi.id = oia.order_item_id
-            WHERE o.fulfillment_status = 'completed'
-              AND o.payment_status = 'paid'
-              AND s.is_active = true
-              AND oia.type = 'item_price'
-            GROUP BY s.id, s.name
-            ORDER BY total_revenue_dollars DESC
-            LIMIT 10;
+                'Standard (Points Burn)' as order_type,
+                SUM(COALESCE(oia.amount_subunit, 0)) / 100.0 as total_redemption_value,
+                COUNT(DISTINCT o.id) as total_orders,
+                COUNT(DISTINCT oi.id) as total_items
+              FROM suppliers s
+              INNER JOIN order_suppliers os ON os.supplier_id = s.id
+              INNER JOIN order_items oi ON oi.order_supplier_id = os.id
+              INNER JOIN orders o ON o.id = oi.order_id
+              INNER JOIN order_item_amounts oia ON oia.order_item_id = oi.id
+              WHERE s.is_active = true
+                AND o.payment_status = 'PAID'
+                AND oia.type = 'RETAIL_VALUE'
+                AND oi.serialized_item IS NOT NULL
+                AND serialized_item->'supplier'->'item_variant'->'item'->>'type'
+                    NOT IN ('affiliate', 'affiliate_with_variable_category')
+              GROUP BY s.id, s.name
+              HAVING SUM(COALESCE(oia.amount_subunit, 0)) > 0
+            ),
+            -- Affiliate Orders (Points Earn) - using MEMBER_PAID_ITEM
+            affiliate_merchant_redemptions AS (
+              SELECT
+                s.id as supplier_id,
+                s.name as merchant_name,
+                'Affiliate (Points Earn)' as order_type,
+                SUM(COALESCE(oia.amount_subunit, 0)) / 100.0 as total_redemption_value,
+                COUNT(DISTINCT o.id) as total_orders,
+                COUNT(DISTINCT oi.id) as total_items
+              FROM suppliers s
+              INNER JOIN order_suppliers os ON os.supplier_id = s.id
+              INNER JOIN order_items oi ON oi.order_supplier_id = os.id
+              INNER JOIN orders o ON o.id = oi.order_id
+              INNER JOIN order_item_amounts oia ON oia.order_item_id = oi.id
+              WHERE s.is_active = true
+                AND o.payment_status = 'PAID'
+                AND oia.type = 'MEMBER_PAID_ITEM'
+                AND oi.serialized_item IS NOT NULL
+                AND serialized_item->'supplier'->'item_variant'->'item'->>'type'
+                    IN ('affiliate', 'affiliate_with_variable_category')
+              GROUP BY s.id, s.name
+              HAVING SUM(COALESCE(oia.amount_subunit, 0)) > 0
+            ),
+            combined_results AS (
+              SELECT * FROM standard_merchant_redemptions
+              UNION ALL
+              SELECT * FROM affiliate_merchant_redemptions
+            )
+            SELECT
+              merchant_name,
+              order_type,
+              ROUND(total_redemption_value, 2) as total_value,
+              total_orders,
+              total_items,
+              ROUND(total_redemption_value / total_orders, 2) as avg_order_value,
+              ROUND(total_redemption_value / total_items, 2) as avg_item_value
+            FROM combined_results
+            ORDER BY total_redemption_value DESC
+            LIMIT 15;
             """,
 
             "supplier_analysis": """
-            SELECT
+            -- Supplier breakdown with comprehensive merchant analysis
+            WITH supplier_stats AS (
+              SELECT
+                s.id as supplier_id,
                 s.name as supplier_name,
                 s.code as supplier_code,
-                COUNT(DISTINCT os.id) as order_supplier_count,
-                COUNT(DISTINCT oi.id) as items_sold,
-                SUM(oia.amount_subunit) / 100.0 as total_sales_value,
-                AVG(oia.amount_subunit) / 100.0 as avg_item_price
-            FROM suppliers s
-            JOIN order_suppliers os ON s.id = os.supplier_id
-            JOIN order_items oi ON os.id = oi.order_supplier_id
-            JOIN orders o ON oi.order_id = o.id
-            JOIN order_item_amounts oia ON oi.id = oia.order_item_id
-            WHERE o.fulfillment_status = 'completed'
-              AND s.is_active = true
-              AND oia.type = 'item_price'
-            GROUP BY s.id, s.name, s.code
+                s.is_active,
+                COUNT(DISTINCT o.id) as total_orders,
+                COUNT(DISTINCT oi.id) as total_items,
+                SUM(CASE WHEN oia.type = 'RETAIL_VALUE' THEN oia.amount_subunit ELSE 0 END) / 100.0 as standard_value,
+                SUM(CASE WHEN oia.type = 'MEMBER_PAID_ITEM' THEN oia.amount_subunit ELSE 0 END) / 100.0 as affiliate_value,
+                COUNT(DISTINCT CASE WHEN oia.type = 'RETAIL_VALUE' THEN o.id END) as standard_orders,
+                COUNT(DISTINCT CASE WHEN oia.type = 'MEMBER_PAID_ITEM' THEN o.id END) as affiliate_orders
+              FROM suppliers s
+              LEFT JOIN order_suppliers os ON os.supplier_id = s.id
+              LEFT JOIN order_items oi ON oi.order_supplier_id = os.id
+              LEFT JOIN orders o ON o.id = oi.order_id
+              LEFT JOIN order_item_amounts oia ON oia.order_item_id = oi.id
+              WHERE s.is_active = true
+                AND (o.payment_status = 'PAID' OR o.id IS NULL)
+              GROUP BY s.id, s.name, s.code, s.is_active
+            )
+            SELECT
+              supplier_name,
+              supplier_code,
+              COALESCE(total_orders, 0) as order_supplier_count,
+              COALESCE(total_items, 0) as items_sold,
+              ROUND(COALESCE(standard_value, 0), 2) as points_burn_value,
+              ROUND(COALESCE(affiliate_value, 0), 2) as points_earn_value,
+              ROUND(COALESCE(standard_value, 0) + COALESCE(affiliate_value, 0), 2) as total_sales_value,
+              COALESCE(standard_orders, 0) as points_burn_orders,
+              COALESCE(affiliate_orders, 0) as points_earn_orders,
+              CASE
+                WHEN total_items > 0 THEN ROUND((standard_value + affiliate_value) / total_items, 2)
+                ELSE 0
+              END as avg_item_price
+            FROM supplier_stats
             ORDER BY total_sales_value DESC
             LIMIT 10;
             """,
@@ -753,43 +823,94 @@ class ReActAgent:
                 }
             ]
 
-        # Base the mock data on the actual tables and columns from our schema
-        elif "supplier" in intent or "merchant" in (sql_query.lower() if sql_query else ""):
+        # Handle merchant performance analysis - sophisticated breakdown
+        elif intent == "merchant_performance":
             return [
                 {
                     "merchant_name": "TechWorld Electronics",
-                    "order_count": 156,
-                    "item_count": 423,
-                    "total_revenue_dollars": 89234.50,
-                    "avg_order_value": 572.01
+                    "order_type": "Standard (Points Burn)",
+                    "total_value": 89234.50,
+                    "total_orders": 156,
+                    "total_items": 423,
+                    "avg_order_value": 572.01,
+                    "avg_item_value": 210.95
+                },
+                {
+                    "merchant_name": "TechWorld Electronics",
+                    "order_type": "Affiliate (Points Earn)",
+                    "total_value": 34567.80,
+                    "total_orders": 78,
+                    "total_items": 156,
+                    "avg_order_value": 443.17,
+                    "avg_item_value": 221.59
                 },
                 {
                     "merchant_name": "HomeStyle Furnishings",
-                    "order_count": 134,
-                    "item_count": 267,
-                    "total_revenue_dollars": 67890.25,
-                    "avg_order_value": 506.64
+                    "order_type": "Standard (Points Burn)",
+                    "total_value": 67890.25,
+                    "total_orders": 134,
+                    "total_items": 267,
+                    "avg_order_value": 506.64,
+                    "avg_item_value": 254.27
+                },
+                {
+                    "merchant_name": "HomeStyle Furnishings",
+                    "order_type": "Affiliate (Points Earn)",
+                    "total_value": 23456.70,
+                    "total_orders": 45,
+                    "total_items": 89,
+                    "avg_order_value": 521.26,
+                    "avg_item_value": 263.56
                 },
                 {
                     "merchant_name": "GiftCard Central",
-                    "order_count": 298,
-                    "item_count": 298,
-                    "total_revenue_dollars": 45678.00,
-                    "avg_order_value": 153.29
+                    "order_type": "Standard (Points Burn)",
+                    "total_value": 45678.00,
+                    "total_orders": 298,
+                    "total_items": 298,
+                    "avg_order_value": 153.29,
+                    "avg_item_value": 153.29
+                }
+            ]
+
+        # Handle supplier analysis - sophisticated breakdown
+        elif intent == "supplier_analysis":
+            return [
+                {
+                    "supplier_name": "TechWorld Electronics",
+                    "supplier_code": "TWE001",
+                    "order_supplier_count": 234,
+                    "items_sold": 579,
+                    "points_burn_value": 89234.50,
+                    "points_earn_value": 34567.80,
+                    "total_sales_value": 123802.30,
+                    "points_burn_orders": 156,
+                    "points_earn_orders": 78,
+                    "avg_item_price": 213.82
                 },
                 {
-                    "merchant_name": "Travel Rewards Co",
-                    "order_count": 87,
-                    "item_count": 145,
-                    "total_revenue_dollars": 123456.75,
-                    "avg_order_value": 1418.81
+                    "supplier_name": "HomeStyle Furnishings",
+                    "supplier_code": "HSF002",
+                    "order_supplier_count": 179,
+                    "items_sold": 356,
+                    "points_burn_value": 67890.25,
+                    "points_earn_value": 23456.70,
+                    "total_sales_value": 91346.95,
+                    "points_burn_orders": 134,
+                    "points_earn_orders": 45,
+                    "avg_item_price": 256.60
                 },
                 {
-                    "merchant_name": "Fashion Forward",
-                    "order_count": 201,
-                    "item_count": 534,
-                    "total_revenue_dollars": 78901.30,
-                    "avg_order_value": 392.54
+                    "supplier_name": "GiftCard Central",
+                    "supplier_code": "GCC003",
+                    "order_supplier_count": 298,
+                    "items_sold": 298,
+                    "points_burn_value": 45678.00,
+                    "points_earn_value": 0.00,
+                    "total_sales_value": 45678.00,
+                    "points_burn_orders": 298,
+                    "points_earn_orders": 0,
+                    "avg_item_price": 153.29
                 }
             ]
 
@@ -993,16 +1114,46 @@ class ReActAgent:
                 }
             }
 
-        # Handle merchant/supplier performance - bar chart works well
+        # Handle merchant/supplier performance - show both chart and table for sophisticated data
         elif intent in ["merchant_performance", "supplier_analysis"]:
-            return {
-                "type": "bar",
-                "config": {
-                    "x_axis": columns[0] if columns else "name",
-                    "y_axis": columns[1] if len(columns) > 1 else "value",
-                    "title": "{} Analysis".format(intent.replace('_', ' ').title())
+            # For the new sophisticated supplier/merchant queries
+            if intent == "merchant_performance":
+                return {
+                    "type": "table",  # Use table to show the sophisticated breakdown
+                    "config": {
+                        "columns": ["merchant_name", "order_type", "total_value", "total_orders", "total_items", "avg_order_value", "avg_item_value"],
+                        "title": "Comprehensive Merchant Performance Analysis",
+                        "subtitle": "Standard (Points Burn) vs Affiliate (Points Earn) breakdown by merchant",
+                        "sortBy": "total_value",
+                        "formatters": {
+                            "total_value": "currency",
+                            "avg_order_value": "currency",
+                            "avg_item_value": "currency",
+                            "total_orders": "number",
+                            "total_items": "number"
+                        }
+                    }
                 }
-            }
+            elif intent == "supplier_analysis":
+                return {
+                    "type": "table",  # Use table to show the sophisticated breakdown
+                    "config": {
+                        "columns": ["supplier_name", "supplier_code", "order_supplier_count", "items_sold", "points_burn_value", "points_earn_value", "total_sales_value", "points_burn_orders", "points_earn_orders", "avg_item_price"],
+                        "title": "Comprehensive Supplier Analysis",
+                        "subtitle": "Points Burn vs Points Earn breakdown by supplier",
+                        "sortBy": "total_sales_value",
+                        "formatters": {
+                            "points_burn_value": "currency",
+                            "points_earn_value": "currency",
+                            "total_sales_value": "currency",
+                            "avg_item_price": "currency",
+                            "order_supplier_count": "number",
+                            "items_sold": "number",
+                            "points_burn_orders": "number",
+                            "points_earn_orders": "number"
+                        }
+                    }
+                }
         elif intent == "time_series":
             return {
                 "type": "line",

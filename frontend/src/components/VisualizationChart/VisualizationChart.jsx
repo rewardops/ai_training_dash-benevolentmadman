@@ -57,6 +57,75 @@ const VisualizationChart = ({ data, visualization }) => {
     );
   }
 
+  // Handle table visualization type (for sophisticated data analysis)
+  if (visualization.type === 'table') {
+    const config = visualization.config;
+    const formatters = config.formatters || {};
+
+    const formatValue = (value, formatter) => {
+      if (value === null || value === undefined) return 'N/A';
+
+      switch (formatter) {
+        case 'currency':
+          return typeof value === 'number' ? `$${value.toFixed(2)}` : value;
+        case 'number':
+          return typeof value === 'number' ? value.toLocaleString() : value;
+        default:
+          return value;
+      }
+    };
+
+    return (
+      <div className="table-visualization" style={{ marginBottom: '20px' }}>
+        <div style={{ marginBottom: '15px' }}>
+          <h3 style={{ margin: '0 0 5px 0', color: '#495057' }}>{config.title}</h3>
+          {config.subtitle && (
+            <p style={{ margin: '0', color: '#6c757d', fontSize: '0.9rem' }}>{config.subtitle}</p>
+          )}
+        </div>
+        <div style={{ overflowX: 'auto', backgroundColor: '#fff', borderRadius: '8px', border: '1px solid #e9ecef' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr style={{ backgroundColor: '#f8f9fa' }}>
+                {(config.columns || Object.keys(data.results[0] || {})).map(col => (
+                  <th key={col} style={{
+                    padding: '12px 8px',
+                    textAlign: 'left',
+                    borderBottom: '2px solid #dee2e6',
+                    fontSize: '0.875rem',
+                    fontWeight: '600',
+                    color: '#495057'
+                  }}>
+                    {col.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.results.map((row, idx) => (
+                <tr key={idx} style={{
+                  backgroundColor: idx % 2 === 0 ? '#fff' : '#f8f9fa',
+                  '&:hover': { backgroundColor: '#e9ecef' }
+                }}>
+                  {(config.columns || Object.keys(row)).map(col => (
+                    <td key={col} style={{
+                      padding: '10px 8px',
+                      borderBottom: '1px solid #dee2e6',
+                      fontSize: '0.875rem',
+                      color: '#495057'
+                    }}>
+                      {formatValue(row[col], formatters[col])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
   // For other chart types, ensure we have results
   if (!data.results || !Array.isArray(data.results) || data.results.length === 0) {
     return null;
